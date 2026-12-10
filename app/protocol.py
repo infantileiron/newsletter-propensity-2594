@@ -43,9 +43,23 @@ def query_integer(query, field, default=None, optional=False):
     return int(raw)
 
 
+def query_text(query, field):
+    raw = query.get(field)
+    if not isinstance(raw, str) or not raw.strip() or len(raw) > 80:
+        raise BusinessError(f"Invalid {field}")
+    return raw.strip()
+
+
 def dispatch_get(service, actor, path, query):
     if path == "/v1/profile":
         return service.profile()
+    if path == "/v1/placement/summary":
+        return service.placement_summary(
+            actor, query_text(query, "edition"), query_integer(query, "version"))
+    if path == "/v1/placement/stores":
+        return service.placement_store(
+            actor, query_text(query, "edition"), query_integer(query, "version"),
+            query_text(query, "store_id"))
     if path == "/v1/releases":
         return service.info(actor)
     if path == "/v1/deltas":
@@ -65,6 +79,12 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path == "/v1/placement/receipts":
+        if not key:
+            raise BusinessError("Idempotency-Key is required for receipt posting")
+        return service.placement_record(actor, payload, key)
+    if path == "/v1/placement/batch":
+        return service.placement_batch(actor, payload)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

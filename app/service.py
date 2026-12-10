@@ -4,6 +4,7 @@ from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
 from app.errors import BusinessError
 from app.jsoncodec import integer, object_value
+from app.placement import store as placement_store
 import platform
 from app.mutations import operate
 from app.search import live_search
@@ -75,6 +76,37 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    def placement_record(self, actor, payload, key):
+        """入账一张试摆回执，支持 Idempotency-Key 级别的重放。"""
+        actor.require("placement")
+        body = object_value(payload)
+        with self.store.transaction(write=True) as db:
+            def apply():
+                result = placement_store.record_receipt(db, body, actor.name)
+                journal.append(db, actor.name, "placement_receipt", None,
+                               {"result": {name: value for name, value in result.items()
+                                           if name in {"edition", "version", "store_id", "answer"}}})
+                return result
+            return journal.once(db, actor.name, key, "placement_receipt", body, apply)
+
+    def placement_batch(self, actor, payload):
+        """批量入账（一事务），单条非法整批回滚。"""
+        actor.require("placement")
+        body = object_value(payload)
+        with self.store.transaction(write=True) as db:
+            return placement_store.record_batch(db, body.get("receipts"), actor.name)
+
+    def placement_summary(self, actor, edition, version):
+        """按门店读某一版成效汇总：备报份数、试摆门店占比、待回访门店数。"""
+        actor.require("placement")
+        with self.store.transaction() as db:
+            return placement_store.summary(db, edition, integer(version, "version", 1))
+
+    def placement_store(self, actor, edition, version, store_id):
+        actor.require("placement")
+        with self.store.transaction() as db:
+            return placement_store.store_detail(db, edition, version, store_id)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else

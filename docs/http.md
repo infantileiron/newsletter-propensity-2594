@@ -19,6 +19,12 @@
 | POST | /v1/operate | command、payload、expected_generation |
 | GET | /v1/audit | after |
 | GET | /v1/measurements | generation |
+| POST | /v1/placement/receipts | 一张试摆回执（edition、version、store_id、receipt_id、answer），需 Idempotency-Key |
+| POST | /v1/placement/batch | 同事务批量入账的 receipts 数组，单条非法整批回滚 |
+| GET | /v1/placement/summary | edition、version，返回门店级备报份数、试摆门店占比与待回访门店数 |
+| GET | /v1/placement/stores | edition、version、store_id，返回单店两类答复与回执明细 |
+
+试摆按门店（店号）统计，一家报亭一份报：同店回执再多重放都不改变门店占比；同店点选与谢绝都出现时算分歧店，备报最多占一份并计入待回访。版次（edition+version）各算各的，回执号在同版内幂等，旧单重试不重复增加待回访门店。
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。

@@ -27,6 +27,9 @@ class Store:
                 for statement in SCHEMA.split(";"):
                     if statement.strip():
                         db.execute(statement)
+                # 按店配试摆样报为后加域，旧库（v1）在同一迁移内补建表。
+                from app.placement.store import install as install_placement
+                install_placement(db)
                 db.execute(f"PRAGMA user_version={VERSION}")
 
     @contextmanager

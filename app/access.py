@@ -5,9 +5,9 @@ import os
 from app.errors import Forbidden, Unauthenticated
 
 ROLE_PERMISSIONS = {
-    "viewer": frozenset({"search", "feedback", "workflow"}),
-    "editor": frozenset({"search", "feedback", "edit", "preview", "workflow"}),
-    "publisher": frozenset({"search", "feedback", "edit", "preview", "workflow", "publish", "audit"}),
+    "viewer": frozenset({"search", "feedback", "workflow", "placement"}),
+    "editor": frozenset({"search", "feedback", "edit", "preview", "workflow", "placement"}),
+    "publisher": frozenset({"search", "feedback", "edit", "preview", "workflow", "publish", "audit", "placement"}),
 }
 
 

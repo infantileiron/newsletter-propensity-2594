@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -79,4 +79,24 @@ CREATE TABLE IF NOT EXISTS responses (
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE TABLE IF NOT EXISTS placement_receipts (
+    edition TEXT NOT NULL,
+    version INTEGER NOT NULL CHECK(version > 0),
+    receipt_id TEXT NOT NULL,
+    store_id TEXT NOT NULL,
+    answer TEXT NOT NULL CHECK(answer IN ('accept','decline')),
+    actor TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (edition, version, receipt_id)
+);
+CREATE TABLE IF NOT EXISTS placement_store_states (
+    edition TEXT NOT NULL,
+    version INTEGER NOT NULL CHECK(version > 0),
+    store_id TEXT NOT NULL,
+    accept_seen INTEGER NOT NULL DEFAULT 0 CHECK(accept_seen IN (0,1)),
+    decline_seen INTEGER NOT NULL DEFAULT 0 CHECK(decline_seen IN (0,1)),
+    PRIMARY KEY (edition, version, store_id)
+);
+CREATE INDEX IF NOT EXISTS placement_state_lookup
+    ON placement_store_states(edition, version);
 """
