@@ -1,0 +1,13 @@
+{
+  "command": "reconcile_payment",
+  "expected_generation": 1,
+  "payload": {
+    "receipt": "PMT-1",
+    "edition": "ED-B",
+    "reader": "R-2",
+    "market": "north",
+    "day": 47,
+    "state": "paid",
+    "settlement": "SET-51"
+  }
+}
